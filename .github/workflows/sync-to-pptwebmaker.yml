@@ -36,10 +36,39 @@ jobs:
             echo "::error::Add a secret named SYNC_TOKEN in ppt-web: Settings > Secrets and variables > Actions."
             exit 1
           fi
-          url="https://x-access-token:${SYNC_TOKEN}@github.com/${TARGET_REPO}.git"
+          SYNC_TOKEN="$(printf '%s' "$SYNC_TOKEN" | tr -d '[:space:]')" # drop spaces / new lines pasted with the token
+          echo "::add-mask::$SYNC_TOKEN"
 
-          if ! git ls-remote "$url" >/dev/null 2>&1; then
-            echo "::error::SYNC_TOKEN cannot open ${TARGET_REPO}. Make the token again with Repository access = ${TARGET_REPO} and Contents = Read and write, then update the secret."
+          # Ask GitHub what this token can see, and explain the answer
+          api() { curl -s -o /tmp/api.json -w '%{http_code}' -H "Authorization: Bearer $SYNC_TOKEN" \
+                    -H "Accept: application/vnd.github+json" "https://api.github.com$1"; }
+          who=$(api /user)
+          if [ "$who" = 401 ]; then
+            echo "::error::GitHub says SYNC_TOKEN is not a valid token (401). It may be expired, revoked, or pasted wrongly. Make a new token and paste it again into the SYNC_TOKEN secret."
+            exit 1
+          fi
+          [ "$who" = 200 ] && echo "Token belongs to: $(python3 -c 'import json;print(json.load(open("/tmp/api.json")).get("login","?"))')"
+          code=$(api "/repos/${TARGET_REPO}")
+          if [ "$code" = 404 ]; then
+            echo "::error::The token cannot see ${TARGET_REPO} (404). Either the repository name is different, or the token was not given access to it. Edit the token: Repository access -> Only select repositories -> add ${TARGET_REPO}; Permissions -> Contents -> Read and write."
+            exit 1
+          fi
+          if [ "$code" = 200 ]; then
+            python3 - <<'PY'
+          import json
+          r = json.load(open("/tmp/api.json"))
+          p = r.get("permissions") or {}
+          print(f"Found {r['full_name']} (default branch {r.get('default_branch')}, private={r.get('private')}), push permission: {p.get('push')}")
+          if p and not p.get("push"):
+              print("::error::The token can read the repository but not write to it. Edit the token: Permissions -> Contents -> Read and write.")
+              raise SystemExit(1)
+          PY
+          fi
+
+          url="https://x-access-token:${SYNC_TOKEN}@github.com/${TARGET_REPO}.git"
+          if ! out=$(git ls-remote "$url" 2>&1); then
+            echo "$out"
+            echo "::error::SYNC_TOKEN cannot open ${TARGET_REPO} with git (see the message above). Check Repository access = ${TARGET_REPO} and Contents = Read and write."
             exit 1
           fi
           new_branch=0
