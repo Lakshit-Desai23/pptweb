@@ -1,0 +1,65 @@
+# Every push to main in ppt-web copies the code into Lakshit-Desai23/pptwebmaker.
+# Needs a repository secret named SYNC_TOKEN (a GitHub token that can write to pptwebmaker).
+name: Sync to pptwebmaker
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # also lets you run it by hand from the Actions tab
+
+concurrency:
+  group: sync-pptwebmaker
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      TARGET_REPO: Lakshit-Desai23/pptwebmaker
+      TARGET_BRANCH: main # change this if pptwebmaker deploys from another branch
+    steps:
+      - name: Get the ppt-web code
+        uses: actions/checkout@v4
+        with:
+          path: source
+
+      - name: Copy it into pptwebmaker and push
+        env:
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SYNC_TOKEN:-}" ]; then
+            echo "::error::Add a secret named SYNC_TOKEN in ppt-web: Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          url="https://x-access-token:${SYNC_TOKEN}@github.com/${TARGET_REPO}.git"
+
+          new_branch=0
+          if git ls-remote --exit-code --heads "$url" "$TARGET_BRANCH" >/dev/null 2>&1; then
+            git clone --quiet --depth 1 --branch "$TARGET_BRANCH" "$url" target
+          else
+            echo "Branch $TARGET_BRANCH does not exist yet in $TARGET_REPO: creating it."
+            git clone --quiet --depth 1 "$url" target
+            git -C target checkout -B "$TARGET_BRANCH"
+            new_branch=1
+          fi
+
+          # Make pptwebmaker's files match ppt-web. Its own .git and .github folders are left alone.
+          find target -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          tar -C source --exclude=./.git --exclude=./.github -cf - . | tar -C target -xf -
+
+          cd target
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            if [ "$new_branch" = 0 ]; then
+              echo "pptwebmaker already has this code: nothing to push."
+              exit 0
+            fi
+          else
+            git commit --quiet -m "Sync from ppt-web ${GITHUB_SHA::7}" -m "${COMMIT_MESSAGE:-}"
+          fi
+          git push origin "HEAD:${TARGET_BRANCH}"
+          echo "Pushed ppt-web ${GITHUB_SHA::7} to ${TARGET_REPO}@${TARGET_BRANCH}."
