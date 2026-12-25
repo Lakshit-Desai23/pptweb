@@ -5,14 +5,14 @@ import { H, MUTED, SETTING_KEYS, THEMES, W, applyTheme, newElement, newId } from
 import { shrinkImage } from '../lib/photos.js';
 import Icon from './Icon.jsx';
 
-const KIND = { text: 'Lakhan', rect: 'Box', photo: 'Photo', image: 'Image' };
+const KIND = { text: 'Text', rect: 'Box', photo: 'Photo', image: 'Image' };
 const SETTING_LABEL = { '@tournament': 'Tournament', '@season': 'Season', '@organizer': 'Organizer',
   '@price': 'Base price', '@number': 'Slide number', '@initials': 'Initials' };
 const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 const isTyping = (t) => t && (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable);
 
 function describe(e) {
-  if (e.type === 'text') return e.text?.replace(/\n/g, ' ') || '(khali)';
+  if (e.type === 'text') return e.text?.replace(/\n/g, ' ') || '(empty)';
   if (e.type === 'photo') return e.column || 'Photo';
   if (e.type === 'image') return e.path === '{@logo}' ? 'Logo' : 'Image';
   return `${e.w}×${e.h}`;
@@ -193,7 +193,7 @@ export default function Editor({ tpl, set, undo, redo, canUndo, canRedo, headers
     <div className="editor">
       <div className="toolbar">
         <div className="tool-group">
-          <button className="tool" onClick={() => add('text')}><Icon n="type" />Lakhan</button>
+          <button className="tool" onClick={() => add('text')}><Icon n="type" />Text</button>
           <div className="menu-wrap">
             <button className={`tool ${menu === 'col' ? 'on' : ''}`} onClick={() => setMenu(menu === 'col' ? null : 'col')}>
               <Icon n="table" />Excel column
@@ -211,13 +211,13 @@ export default function Editor({ tpl, set, undo, redo, canUndo, canRedo, headers
         <div className="tool-group">
           <button className="tool icon" title="Undo (Ctrl+Z)" disabled={!canUndo} onClick={undo}><Icon n="undo" /></button>
           <button className="tool icon" title="Redo (Ctrl+Y)" disabled={!canRedo} onClick={redo}><Icon n="redo" /></button>
-          <label className="tool" title="Background rang">
+          <label className="tool" title="Background colour">
             <span className="swatch" style={{ background: tpl.background }} />Background
             <input type="color" value={tpl.background || '#000000'} onChange={(ev) => set({ ...tpl, background: ev.target.value }, false)}
               onBlur={() => set(tpl, true)} />
           </label>
           <select className="tool select" value="" onChange={(ev) => ev.target.value && set(applyTheme(tpl, ev.target.value))}>
-            <option value="">Theme badlo…</option>
+            <option value="">Change theme…</option>
             {Object.keys(THEMES).map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </div>
@@ -255,17 +255,17 @@ export default function Editor({ tpl, set, undo, redo, canUndo, canRedo, headers
           <div className="preview-bar">
             <button className="tool icon" disabled={row <= 0} onClick={() => setRow(row - 1)}><Icon n="left" /></button>
             <select value={row} onChange={(ev) => setRow(Number(ev.target.value))}>
-              {records.map((r, i) => <option key={i} value={i}>{i + 1}. {r[nameCol] || '(naam nathi)'}</option>)}
+              {records.map((r, i) => <option key={i} value={i}>{i + 1}. {r[nameCol] || '(no name)'}</option>)}
             </select>
             <button className="tool icon" disabled={row >= records.length - 1} onClick={() => setRow(row + 1)}><Icon n="right" /></button>
-            <span className="hint">Kheñcho = khasedo · Khuna = moti/nani · Shift = ratio · Alt = snap bandh · Arrow = 1 · Del = kadho</span>
+            <span className="hint">Drag to move · corners to resize · Shift keeps ratio · Alt skips snapping · arrows nudge · Del removes</span>
           </div>
         </div>
 
         <aside className="panel">
           <div className="tabs">
-            <button className={tab === 'props' ? 'on' : ''} onClick={() => setTab('props')}>Vigat</button>
-            <button className={tab === 'layers' ? 'on' : ''} onClick={() => setTab('layers')}>Badhi vastuo ({els.length})</button>
+            <button className={tab === 'props' ? 'on' : ''} onClick={() => setTab('props')}>Properties</button>
+            <button className={tab === 'layers' ? 'on' : ''} onClick={() => setTab('layers')}>Layers ({els.length})</button>
           </div>
           <AnimatePresence mode="wait">
             {tab === 'props' ? (
@@ -277,26 +277,26 @@ export default function Editor({ tpl, set, undo, redo, canUndo, canRedo, headers
                 ) : (
                   <div className="empty-props">
                     <Icon n="cursor" size={28} />
-                    <p>Slide par koi vastu par click karo, athva upar thi navi umero.</p>
-                    <p className="muted">Double-click = lakhan badlo</p>
+                    <p>Click anything on the slide, or add something from the toolbar.</p>
+                    <p className="muted">Double-click text to edit it</p>
                   </div>
                 )}
               </motion.div>
             ) : (
               <motion.div key="layers" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }} className="panel-body layers">
-                <p className="muted small">Upar = aagal. Lock kareli vastu slide par khasedati nathi.</p>
+                <p className="muted small">Top of the list is in front. Locked items can't be dragged on the slide.</p>
                 {[...els].reverse().map((e) => {
                   const i = els.indexOf(e);
                   return (
                     <div key={e.id} className={`layer ${e.id === sel ? 'on' : ''} ${e.hidden ? 'off' : ''}`} onClick={() => setSel(e.id)}>
                       <Icon n={{ text: 'type', rect: 'square', photo: 'user', image: 'image' }[e.type]} />
                       <span className="layer-name"><b>{KIND[e.type]}</b> {describe(e)}</span>
-                      <button title="Upar" disabled={i === els.length - 1} onClick={(ev) => { ev.stopPropagation(); patchOrder(i, 1); }}><Icon n="up" /></button>
-                      <button title="Niche" disabled={i === 0} onClick={(ev) => { ev.stopPropagation(); patchOrder(i, -1); }}><Icon n="down" /></button>
+                      <button title="Move up" disabled={i === els.length - 1} onClick={(ev) => { ev.stopPropagation(); patchOrder(i, 1); }}><Icon n="up" /></button>
+                      <button title="Move down" disabled={i === 0} onClick={(ev) => { ev.stopPropagation(); patchOrder(i, -1); }}><Icon n="down" /></button>
                       <button title={e.locked ? 'Unlock' : 'Lock'} onClick={(ev) => { ev.stopPropagation(); patch(e.id, { locked: !e.locked }); }}>
                         <Icon n={e.locked ? 'lock' : 'unlock'} /></button>
-                      <button title={e.hidden ? 'Dekhado' : 'Chhupavo'} onClick={(ev) => { ev.stopPropagation(); patch(e.id, { hidden: !e.hidden }); }}>
+                      <button title={e.hidden ? 'Show' : 'Hide'} onClick={(ev) => { ev.stopPropagation(); patch(e.id, { hidden: !e.hidden }); }}>
                         <Icon n={e.hidden ? 'eyeoff' : 'eye'} /></button>
                     </div>
                   );
@@ -329,7 +329,7 @@ function ColumnMenu({ headers, record, onPick, onClose }) {
     <motion.div className="popover" initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.14 }}>
       <label className="check"><input type="checkbox" checked={label} onChange={(e) => setLabel(e.target.checked)} />
-        Dabi baju label pan (jem ke "Age  24")</label>
+        Add a label on the left (like "Age  24")</label>
       <div className="col-list">
         {headers.map((h) => (
           <button key={h} onClick={() => onPick(h, label)}>
@@ -364,7 +364,7 @@ function Color({ label, value, onChange, colors, allowNone }) {
         {colors.map((c) => (
           <button key={c} className={`dot ${value?.toUpperCase() === c ? 'on' : ''}`} style={{ background: c }} onClick={() => onChange(c)} />
         ))}
-        {allowNone && <button className="dot none" title="Kai nahi" onClick={() => onChange('')}><Icon n="none" /></button>}
+        {allowNone && <button className="dot none" title="None" onClick={() => onChange('')}><Icon n="none" /></button>}
       </div>
     </div>
   );
@@ -409,32 +409,32 @@ function Props({ e, patch, headers, colors, onDelete, onDuplicate, onFront, onBa
         <h4>{KIND[e.type]}</h4>
         <div className="mini-actions">
           <button title="Copy (Ctrl+D)" onClick={onDuplicate}><Icon n="copy" /></button>
-          <button title="Sauthi aagal" onClick={onFront}><Icon n="front" /></button>
-          <button title="Sauthi paachhal" onClick={onBack}><Icon n="back" /></button>
+          <button title="Bring to front" onClick={onFront}><Icon n="front" /></button>
+          <button title="Send to back" onClick={onBack}><Icon n="back" /></button>
           <button title="Delete" className="danger" onClick={onDelete}><Icon n="trash" /></button>
         </div>
       </div>
       <div className="geo">
         <Num label="X" value={e.x} onChange={(v) => patch({ x: v })} />
         <Num label="Y" value={e.y} onChange={(v) => patch({ y: v })} />
-        <Num label="Pahodai" value={e.w} min={1} onChange={(v) => patch({ w: Math.max(1, v) })} />
-        <Num label="Unchai" value={e.h} min={1} onChange={(v) => patch({ h: Math.max(1, v) })} />
+        <Num label="Width" value={e.w} min={1} onChange={(v) => patch({ w: Math.max(1, v) })} />
+        <Num label="Height" value={e.h} min={1} onChange={(v) => patch({ h: Math.max(1, v) })} />
       </div>
       <div className="quick-align">
-        <button onClick={() => patch({ x: (W - e.w) / 2 })}>↔ Slide ma vachche</button>
-        <button onClick={() => patch({ y: (H - e.h) / 2 })}>↕ Vachche</button>
+        <button onClick={() => patch({ x: (W - e.w) / 2 })}>↔ Centre across</button>
+        <button onClick={() => patch({ y: (H - e.h) / 2 })}>↕ Centre down</button>
       </div>
 
       {e.type === 'text' && (
         <>
           <div className="field">
-            <span className="field-label">Lakhan</span>
+            <span className="field-label">Text</span>
             <textarea id="el-text" ref={ta} rows={2} value={e.text}
               onChange={(ev) => { patch({ text: ev.target.value }, !typing.current); typing.current = true; }}
               onBlur={() => { typing.current = false; }} />
           </div>
           <div className="field">
-            <span className="field-label">Click kari ne umero</span>
+            <span className="field-label">Click to insert a field</span>
             <div className="chips">
               {headers.map((h) => <button key={h} onClick={() => insert(`{${h}}`)}>{h}</button>)}
               {SETTING_KEYS.map((s) => <button key={s} className="alt" onClick={() => insert(`{${s}}`)}>{SETTING_LABEL[s]}</button>)}
@@ -448,55 +448,55 @@ function Props({ e, patch, headers, colors, onDelete, onDuplicate, onFront, onBa
               <input type="number" value={e.size} step={0.5} onChange={(ev) => ev.target.value && patch({ size: Number(ev.target.value) })} />
             </div>
           </div>
-          <Color label="Rang" value={e.color} colors={colors} onChange={(c, commit) => patch({ color: c }, commit)} />
-          <Seg label="Aadu" value={e.align || 'left'} onChange={(v) => patch({ align: v })}
-            options={[['left', 'alignL', 'Dabi'], ['center', 'alignC', 'Vachche'], ['right', 'alignR', 'Jamni']]} />
-          <Seg label="Ubhu" value={e.valign || 'top'} onChange={(v) => patch({ valign: v })}
-            options={[['top', 'vTop', 'Upar'], ['middle', 'vMid', 'Vachche'], ['bottom', 'vBot', 'Niche']]} />
+          <Color label="Colour" value={e.color} colors={colors} onChange={(c, commit) => patch({ color: c }, commit)} />
+          <Seg label="Align" value={e.align || 'left'} onChange={(v) => patch({ align: v })}
+            options={[['left', 'alignL', 'Left'], ['center', 'alignC', 'Centre'], ['right', 'alignR', 'Right']]} />
+          <Seg label="Vertical" value={e.valign || 'top'} onChange={(v) => patch({ valign: v })}
+            options={[['top', 'vTop', 'Top'], ['middle', 'vMid', 'Middle'], ['bottom', 'vBot', 'Bottom']]} />
           <Toggle label="Bold" value={e.bold} onChange={(v) => patch({ bold: v })} />
-          <Toggle label="CAPITAL akshar" value={e.upper} onChange={(v) => patch({ upper: v })} />
-          <Toggle label="Lambu hoy to font jate nano" value={e.fit !== false} onChange={(v) => patch({ fit: v })} />
-          <Toggle label="Excel ma khali hoy to chhupavo" value={e.hide_empty !== false} onChange={(v) => patch({ hide_empty: v })} />
+          <Toggle label="ALL CAPS" value={e.upper} onChange={(v) => patch({ upper: v })} />
+          <Toggle label="Shrink to fit long text" value={e.fit !== false} onChange={(v) => patch({ fit: v })} />
+          <Toggle label="Hide when the Excel cell is empty" value={e.hide_empty !== false} onChange={(v) => patch({ hide_empty: v })} />
         </>
       )}
       {e.type === 'rect' && (
         <>
-          <Color label="Andar no rang" value={e.fill} colors={colors} allowNone onChange={(c, commit) => patch({ fill: c }, commit)} />
-          <Color label="Border rang" value={e.line} colors={colors} allowNone onChange={(c, commit) => patch({ line: c, line_w: e.line_w || 2 }, commit)} />
+          <Color label="Fill" value={e.fill} colors={colors} allowNone onChange={(c, commit) => patch({ fill: c }, commit)} />
+          <Color label="Border" value={e.line} colors={colors} allowNone onChange={(c, commit) => patch({ line: c, line_w: e.line_w || 2 }, commit)} />
           <div className="geo two">
-            <Num label="Border jadai" value={e.line_w || 0} min={0} onChange={(v) => patch({ line_w: Math.max(0, v) })} />
-            <Num label="Gol khuna" value={e.radius || 0} min={0} onChange={(v) => patch({ radius: Math.max(0, v) })} />
+            <Num label="Border width" value={e.line_w || 0} min={0} onChange={(v) => patch({ line_w: Math.max(0, v) })} />
+            <Num label="Corner radius" value={e.radius || 0} min={0} onChange={(v) => patch({ radius: Math.max(0, v) })} />
           </div>
         </>
       )}
       {e.type === 'photo' && (
         <>
           <div className="field">
-            <span className="field-label">Photo kaya column mathi?</span>
+            <span className="field-label">Photo column</span>
             <select value={e.column || ''} onChange={(ev) => patch({ column: ev.target.value })}>
-              <option value="">(fakt player na naam thi shodho)</option>
+              <option value="">(match by player name only)</option>
               {headers.map((h) => <option key={h} value={h}>{h}</option>)}
             </select>
           </div>
-          <Toggle label="Gol photo" value={e.round} onChange={(v) => patch({ round: v })} />
-          <Color label="Border rang" value={e.border} colors={colors} onChange={(c, commit) => patch({ border: c }, commit)} />
+          <Toggle label="Round photo" value={e.round} onChange={(v) => patch({ round: v })} />
+          <Color label="Border" value={e.border} colors={colors} onChange={(c, commit) => patch({ border: c }, commit)} />
           <div className="geo two">
-            <Num label="Border jadai" value={e.border_w || 0} min={0} onChange={(v) => patch({ border_w: Math.max(0, v) })} />
+            <Num label="Border width" value={e.border_w || 0} min={0} onChange={(v) => patch({ border_w: Math.max(0, v) })} />
           </div>
-          <Color label="Pachhal rang" value={e.bg} colors={colors} allowNone onChange={(c, commit) => patch({ bg: c }, commit)} />
+          <Color label="Background" value={e.bg} colors={colors} allowNone onChange={(c, commit) => patch({ bg: c }, commit)} />
           <div className="field">
-            <span className="field-label">Photo na hoy to lakhan</span>
+            <span className="field-label">Text when there's no photo</span>
             <input value={e.missing || ''} onChange={(ev) => patch({ missing: ev.target.value }, false)} onBlur={() => patch({}, true)} />
           </div>
         </>
       )}
       {e.type === 'image' && (
         <>
-          <Toggle label="Tournament logo vapro (main settings mathi)" value={e.path === '{@logo}'}
+          <Toggle label="Use the tournament logo" value={e.path === '{@logo}'}
             onChange={(v) => patch({ path: v ? '{@logo}' : '' })} />
           {e.path !== '{@logo}' && (
             <label className="btn ghost small">
-              <Icon n="upload" /> Navi image pasand karo
+              <Icon n="upload" /> Choose an image
               <input type="file" accept="image/*" hidden onChange={async (ev) => {
                 const f = ev.target.files?.[0];
                 if (f) patch({ path: await shrinkImage(f, 1000, /png/i.test(f.type) ? 'image/png' : 'image/jpeg') });
@@ -505,7 +505,7 @@ function Props({ e, patch, headers, colors, onDelete, onDuplicate, onFront, onBa
           )}
         </>
       )}
-      <Toggle label="Lock (slide par khasedai nahi)" value={e.locked} onChange={(v) => patch({ locked: v })} />
+      <Toggle label="Lock position" value={e.locked} onChange={(v) => patch({ locked: v })} />
     </div>
   );
 }

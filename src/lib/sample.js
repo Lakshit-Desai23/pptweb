@@ -1,4 +1,4 @@
-// Try karva mate sample data (khota naam, khoti vigat)
+// Sample data for trying the app (made-up names and details)
 export const SAMPLE_HEADERS = ['No', 'Full Name', 'Age', 'Village / City', 'Player Category', 'Batting Style', 'Bowling Style', 'Previous Team', 'Photo'];
 const rows = [
   ['1', 'Aditya Rathod', '24', 'Ahmedabad', 'Batsman', 'Right-Hand Batsman', 'Not Applicable', 'Riverbank XI'],

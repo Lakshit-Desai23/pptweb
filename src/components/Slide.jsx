@@ -76,7 +76,7 @@ function Slide({ tpl, row = {}, settings = {}, number = 1, photoUrl, width = 720
 
 export default memo(Slide);
 
-// Width mapva mate
+// Measure an element's width
 export function useWidth(ref) {
   const [w, setW] = useState(0);
   useEffect(() => {

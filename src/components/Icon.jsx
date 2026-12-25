@@ -1,4 +1,4 @@
-// Nana icons (inline SVG, 24x24 stroke)
+// Small icons (inline SVG, 24x24 stroke)
 const P = {
   type: 'M4 7V5h16v2M9 19h6M12 5v14',
   table: 'M3 5h18v14H3zM3 10h18M9 10v9',

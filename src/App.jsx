@@ -10,6 +10,7 @@ import { matchPhoto } from './lib/photos.js';
 import { autoTemplate, columnsUsed, newId, photoColumn, withIds } from './lib/template.js';
 import { useHistory } from './lib/history.js';
 import { deleteDesign, loadAll, saveDesign, saveSettings } from './lib/store.js';
+import { driveIds, loadDrivePhotos } from './lib/drive.js';
 
 const STEPS = [
   { key: 'excel', label: 'Excel', icon: 'table' },
@@ -32,10 +33,13 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [online, setOnline] = useState(false);
   const [saveState, setSaveState] = useState('');
+  const [drive, setDrive] = useState({}); // drive id -> {url}|{error}|{loading}
+  const [driveRun, setDriveRun] = useState({ state: 'idle', blocked: false }); // idle | loading | done
+  const [driveTry, setDriveTry] = useState(0);
   const hist = useHistory(null);
   const tpl = hist.value;
 
-  // ---- pehla saved designs/settings lavo
+  // ---- load saved designs and settings first
   useEffect(() => {
     loadAll().then(({ designs: d, settings: s, online: on }) => {
       const clean = {};
@@ -49,7 +53,7 @@ export default function App() {
     });
   }, []);
 
-  // ---- settings autosave
+  // ---- autosave settings
   const firstSettings = useRef(true);
   useEffect(() => {
     if (!loaded) return undefined;
@@ -58,7 +62,7 @@ export default function App() {
     return () => clearTimeout(t);
   }, [settings, nameCol, designId, loaded]);
 
-  // ---- design autosave
+  // ---- autosave the design
   const lastSaved = useRef('');
   useEffect(() => {
     if (!tpl || !designId) return undefined;
@@ -100,7 +104,7 @@ export default function App() {
     return id;
   };
 
-  // ---- Excel aavi
+  // ---- a new Excel arrived
   const onData = (d) => {
     setData(d);
     setManual({});
@@ -123,9 +127,35 @@ export default function App() {
 
   const records = data?.records || [];
   const headers = data?.headers || [];
-  const pcol = tpl ? photoColumn(tpl) : '';
-  const photos = useMemo(() => records.map((r, i) => matchPhoto(r, i, nameCol, pcol, library, manual)),
-    [records, nameCol, pcol, library, manual]);
+  const pcol = (tpl && photoColumn(tpl)) || (data ? guess(headers, records).photo || '' : '');
+  const photos = useMemo(() => records.map((r, i) => matchPhoto(r, i, nameCol, pcol, library, manual, drive)),
+    [records, nameCol, pcol, library, manual, drive]);
+
+  // ---- Google Drive photos: load automatically as soon as the Excel has links
+  const ids = useMemo(() => driveIds(records, pcol), [records, pcol]);
+  useEffect(() => {
+    const todo = ids.filter((id) => !drive[id]);
+    if (!todo.length) return undefined;
+    let cancelled = false;
+    setDriveRun({ state: 'loading', blocked: false });
+    setDrive((d) => {
+      const n = { ...d };
+      todo.forEach((id) => { n[id] = { loading: true }; });
+      return n;
+    });
+    loadDrivePhotos(todo, (id, r) => setDrive((d) => ({ ...d, [id]: r })), () => cancelled)
+      .then(({ blocked, left }) => {
+        if (cancelled) return;
+        if (left.length) setDrive((d) => { const n = { ...d }; left.forEach((id) => { n[id] = { error: 'Skipped', blocked: true }; }); return n; });
+        setDriveRun({ state: 'done', blocked });
+      });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids, driveTry]);
+  const retryDrive = () => {
+    setDrive((d) => Object.fromEntries(Object.entries(d).filter(([, v]) => !v.error)));
+    setDriveTry((t) => t + 1);
+  };
   const photoFor = (i) => photos[i]?.url || null;
 
   const go = (i) => {
@@ -177,9 +207,15 @@ export default function App() {
             );
           })}
         </nav>
-        <div className={`sync ${online ? 'on' : ''}`} title={online ? 'Designs tamara claude.ai account ma save thay chhe' : 'Designs aa browser ma save thay chhe'}>
+        {driveRun.state === 'loading' && (
+          <button className="drive-badge" onClick={() => data && go(1)} title="Loading photos from Google Drive">
+            <span className="spinner small" />
+            {Object.values(drive).filter((v) => v.url).length}/{ids.length} photos
+          </button>
+        )}
+        <div className={`sync ${online ? 'on' : ''}`} title={online ? 'Designs are saved to your claude.ai account' : 'Designs are saved in this browser'}>
           <Icon n={online ? 'cloud' : 'device'} size={15} />
-          <span>{online ? 'Online save' : 'Browser save'}</span>
+          <span>{online ? 'Saved online' : 'Saved in browser'}</span>
         </div>
       </header>
 
@@ -195,7 +231,8 @@ export default function App() {
             )}
             {step === 1 && data && (
               <StepPhotos records={records} nameCol={nameCol} photoCol={pcol} photos={photos} library={library}
-                setLibrary={setLibrary} manual={manual} setManual={setManual} onNext={() => go(2)} onBack={() => go(0)} />
+                setLibrary={setLibrary} manual={manual} setManual={setManual} drive={drive} driveRun={driveRun}
+                driveIds={ids} retryDrive={retryDrive} onNext={() => go(2)} onBack={() => go(0)} />
             )}
             {step === 2 && data && tpl && (
               <StepDesign tpl={tpl} hist={hist} designs={designs} designId={designId} openDesign={openDesign}
@@ -211,7 +248,7 @@ export default function App() {
         </AnimatePresence>
       </main>
       <footer className="foot">
-        Excel ane photos tamara browser ma j rahe chhe — kyay upload thata nathi.
+        Your Excel and photos stay in your browser. Drive photos are fetched only to build your slides.
       </footer>
     </div>
   );

@@ -28,23 +28,23 @@ export default function StepGenerate({ tpl, records, nameCol, settings, photos, 
     setMsg('');
     const items = which.map((i) => ({ row: records[i], number: i + 1, photoUrl: photos[i]?.url || null, name: records[i][nameCol] || '' }));
     try {
-      setJob({ phase: 'Slides banavu chhu', done: 0, total: items.length });
-      const deck = await makeDeck(items, tpl, settings, (d, t) => setJob({ phase: 'Slides banavu chhu', done: d, total: t, name: items[d]?.name }));
+      setJob({ phase: 'Building slides', done: 0, total: items.length });
+      const deck = await makeDeck(items, tpl, settings, (d, t) => setJob({ phase: 'Building slides', done: d, total: t, name: items[d]?.name }));
       let zip = null;
       if (perPlayer && items.length > 1) {
         const z = new JSZip();
         for (let n = 0; n < items.length; n++) {
-          setJob({ phase: 'Alag PPT banavu chhu', done: n, total: items.length, name: items[n].name });
+          setJob({ phase: 'Building separate decks', done: n, total: items.length, name: items[n].name });
           const blob = await makeDeck([items[n]], tpl, settings);
           z.file(`${items[n].number} ${safe(items[n].name)}.pptx`, blob);
         }
-        setJob({ phase: 'ZIP banavu chhu', done: items.length, total: items.length });
+        setJob({ phase: 'Packing the ZIP', done: items.length, total: items.length });
         zip = await z.generateAsync({ type: 'blob' });
       }
       const title = items.length === 1 ? `${items[0].number} ${safe(items[0].name)}` : `${safe(settings.tournament || 'Auction')} Auction`;
       setResult({ deck, zip, title, items });
     } catch (e) {
-      setMsg(`PPT bani nahi: ${e.message || e}`);
+      setMsg(`Could not build the deck: ${e.message || e}`);
     } finally {
       setJob(null);
     }
@@ -54,9 +54,9 @@ export default function StepGenerate({ tpl, records, nameCol, settings, photos, 
     setMsg('');
     try {
       const r = await downloadFile(name, blob);
-      setMsg(r === 'declined' ? 'Download rad karyu.' : `${name} download thai.`);
+      setMsg(r === 'declined' ? 'Download cancelled.' : `${name} downloaded.`);
     } catch (e) {
-      setMsg(`Download na thai: ${e.message || e.code}`);
+      setMsg(`Download failed: ${e.message || e.code}`);
     }
   };
 
@@ -67,7 +67,7 @@ export default function StepGenerate({ tpl, records, nameCol, settings, photos, 
       <div className="screen-head">
         <div>
           <p className="eyebrow">Step 4</p>
-          <h2>PPT banavo</h2>
+          <h2>Build the deck</h2>
         </div>
         <div className="head-actions">
           <button className="btn ghost" onClick={onBack}><Icon n="left" /> Design</button>
@@ -76,26 +76,26 @@ export default function StepGenerate({ tpl, records, nameCol, settings, photos, 
 
       <div className="grid-gen">
         <div className="card">
-          <h3>Kona players?</h3>
+          <h3>Which players?</h3>
           <div className="seg big">
-            <button className={mode === 'all' ? 'on' : ''} onClick={() => setMode('all')}>Badha ({records.length})</button>
-            <button className={mode === 'pick' ? 'on' : ''} onClick={() => setMode('pick')}>Pasand karo ({picked.size})</button>
+            <button className={mode === 'all' ? 'on' : ''} onClick={() => setMode('all')}>All ({records.length})</button>
+            <button className={mode === 'pick' ? 'on' : ''} onClick={() => setMode('pick')}>Choose ({picked.size})</button>
           </div>
           <AnimatePresence initial={false}>
             {mode === 'pick' && (
               <motion.div className="pick" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
                 <div className="pick-tools">
-                  <label className="search"><Icon n="search" /><input placeholder="Shodho…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-                  <button className="btn ghost small" onClick={() => setPicked(new Set(filtered.map((f) => f.i)))}>Badha</button>
-                  <button className="btn ghost small" onClick={() => setPicked(new Set())}>Koi nahi</button>
+                  <label className="search"><Icon n="search" /><input placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+                  <button className="btn ghost small" onClick={() => setPicked(new Set(filtered.map((f) => f.i)))}>All</button>
+                  <button className="btn ghost small" onClick={() => setPicked(new Set())}>None</button>
                 </div>
                 <div className="pick-list">
                   {filtered.map(({ r, i }) => (
                     <label key={i} className={`pick-row ${picked.has(i) ? 'on' : ''}`}>
                       <input type="checkbox" checked={picked.has(i)} onChange={() => toggle(i)} />
                       <span className="pick-num">{i + 1}</span>
-                      <span className="pick-name">{r[nameCol] || '(naam nathi)'}</span>
-                      {!photos[i] && <span className="pill warn-pill">photo nathi</span>}
+                      <span className="pick-name">{r[nameCol] || '(no name)'}</span>
+                      {!photos[i] && <span className="pill warn-pill">no photo</span>}
                     </label>
                   ))}
                 </div>
@@ -104,11 +104,11 @@ export default function StepGenerate({ tpl, records, nameCol, settings, photos, 
           </AnimatePresence>
           <label className="toggle">
             <input type="checkbox" checked={perPlayer} onChange={(e) => setPerPlayer(e.target.checked)} />
-            <span className="track"><span /></span>Darek player ni alag PPT pan (ZIP ma)
+            <span className="track"><span /></span>Also make one deck per player (ZIP)
           </label>
-          <p className="muted small">{matched}/{records.length} players na photo malya chhe. Baki ma "{tpl.elements.find((e) => e.type === 'photo')?.missing || 'photo nathi'}" aavse.</p>
+          <p className="muted small">{matched} of {records.length} players have a photo. The rest show "{tpl.elements.find((e) => e.type === 'photo')?.missing || 'no photo'}".</p>
           <motion.button className="btn primary huge" whileTap={{ scale: 0.97 }} disabled={!which.length || !!job} onClick={run}>
-            <Icon n="gavel" size={20} /> {which.length === 1 ? '1 slide' : `${which.length} slides`} ni PPT banavo
+            <Icon n="gavel" size={20} /> Build {which.length === 1 ? '1 slide' : `${which.length} slides`}
           </motion.button>
         </div>
 
@@ -124,15 +124,15 @@ export default function StepGenerate({ tpl, records, nameCol, settings, photos, 
             ) : result ? (
               <motion.div key="done" className="gen-done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 <motion.div className="stamp" initial={{ scale: 2.5, rotate: -30, opacity: 0 }} animate={{ scale: 1, rotate: -10, opacity: 1 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 14 }}>TAIYAR!</motion.div>
-                <h3>{result.items.length} slides ni PPT taiyar chhe</h3>
+                  transition={{ type: 'spring', stiffness: 300, damping: 14 }}>SOLD!</motion.div>
+                <h3>Your {result.items.length === 1 ? '1-slide' : `${result.items.length}-slide`} deck is ready</h3>
                 <div className="dl-row">
                   <motion.button className="btn primary" whileTap={{ scale: 0.97 }} onClick={() => save(result.deck, `${result.title}.pptx`)}>
-                    <Icon n="download" /> PPT download ({mb(result.deck)})
+                    <Icon n="download" /> Download PPT ({mb(result.deck)})
                   </motion.button>
                   {result.zip && (
                     <motion.button className="btn ghost" whileTap={{ scale: 0.97 }} onClick={() => save(result.zip, `${result.title} - players.zip`)}>
-                      <Icon n="zip" /> Alag PPT ni ZIP ({mb(result.zip)})
+                      <Icon n="zip" /> Download ZIP of decks ({mb(result.zip)})
                     </motion.button>
                   )}
                 </div>
@@ -145,7 +145,7 @@ export default function StepGenerate({ tpl, records, nameCol, settings, photos, 
                     </motion.div>
                   ))}
                 </div>
-                {result.items.length > 12 && <p className="muted small">+ {result.items.length - 12} biji slides PPT ma</p>}
+                {result.items.length > 12 && <p className="muted small">+ {result.items.length - 12} more slides in the deck</p>}
               </motion.div>
             ) : (
               <motion.div key="idle" className="gen-idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -156,7 +156,7 @@ export default function StepGenerate({ tpl, records, nameCol, settings, photos, 
                     </div>
                   ))}
                 </div>
-                <p className="muted">PPT Banavo dabavo — slides ahiya dekhase.</p>
+                <p className="muted">Press Build and your slides appear here.</p>
                 {msg && <p className="error">{msg}</p>}
               </motion.div>
             )}

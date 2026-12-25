@@ -311,3 +311,18 @@ td.hl,th.hl{background:color-mix(in srgb,var(--red-soft) 60%,transparent)}
   .thumbs{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
   .idle-stack{width:260px}
 }
+
+/* ---------- Google Drive photos */
+.drive{display:flex;flex-direction:column;gap:10px;padding:14px 18px;border-color:color-mix(in srgb,var(--green) 35%,var(--line))}
+.drive.blocked{border-color:color-mix(in srgb,var(--amber) 45%,var(--line))}
+.drive-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.drive-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--green-soft);color:var(--green);flex:none}
+.drive.blocked .drive-icon{background:light-dark(#FFF4D6,#3A2E10);color:var(--amber)}
+.drive-text{flex:1 1 260px;display:flex;flex-direction:column;gap:2px}
+.drive .bar span{background:var(--green)}
+.drive-badge{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;
+  font-size:13px;font-weight:600;color:var(--green);min-height:34px;flex:none}
+.spinner.small{width:14px;height:14px;border-width:2px}
+.person-src{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff}
+.ph .spinner{width:22px;height:22px;color:var(--green)}
+@media (max-width:600px){.drive-badge{padding:4px 8px}}

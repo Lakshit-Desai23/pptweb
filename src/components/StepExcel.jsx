@@ -9,7 +9,7 @@ import { shrinkImage } from '../lib/photos.js';
 
 const DEMO_COLORS = [['#1E3A8A', '#F6C966'], ['#7F1D1D', '#FECACA'], ['#14532D', '#BBF7D0'], ['#4C1D95', '#E9D5FF']];
 
-// Sample players mate rangeen avatar photo
+// Colourful avatar photos for the sample players
 function avatar(name, i) {
   const c = document.createElement('canvas');
   c.width = 400; c.height = 460;
@@ -76,10 +76,10 @@ export default function StepExcel({ data, onData, nameCol, setNameCol, settings,
       const wb = await readWorkbook(file);
       const sheet = wb.SheetNames[0];
       const t = loadTable(wb, sheet);
-      if (!t.records.length) throw new Error('Aa Excel ma ek pan player ni row nathi.');
+      if (!t.records.length) throw new Error('This Excel file has no player rows.');
       onData({ fileName: file.name, wb, sheet, sheets: wb.SheetNames, ...t });
     } catch (e) {
-      setError(e.message || 'Excel vanchi na shakayi.');
+      setError(e.message || 'Could not read this Excel file.');
     } finally {
       setBusy(false);
     }
@@ -111,10 +111,10 @@ export default function StepExcel({ data, onData, nameCol, setNameCol, settings,
     return (
       <div className="hero">
         <div className="hero-copy">
-          <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>Excel muko.<br />Auction ni PPT lai jao.</motion.h1>
+          <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>Drop your Excel.<br />Walk away with the auction deck.</motion.h1>
           <motion.p className="lead" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}>
-            Google Form ni response sheet ke koi pan Excel — column na naam game te hoy. Photo sathe darek player ni slide,
-            tamaru potanu design, phone ke computer thi.
+            A Google Form response sheet or any spreadsheet, whatever the column names. One slide per player with their
+            photo, in a design you control, from your phone or computer.
           </motion.p>
           <motion.label className={`drop ${over ? 'over' : ''} ${busy ? 'busy' : ''}`}
             initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }}
@@ -122,11 +122,11 @@ export default function StepExcel({ data, onData, nameCol, setNameCol, settings,
             onDrop={(e) => { e.preventDefault(); setOver(false); open(e.dataTransfer.files?.[0]); }}>
             <input ref={input} type="file" accept=".xlsx,.xlsm,.xls,.csv" hidden onChange={(e) => open(e.target.files?.[0])} />
             <span className="drop-icon">{busy ? <span className="spinner" /> : <Icon n="upload" size={26} />}</span>
-            <span className="drop-title">{busy ? 'Excel vanchai rahi chhe…' : 'Excel file ahiya chhodo'}</span>
-            <span className="drop-sub">athva <u>click kari ne pasand karo</u> · .xlsx, .xls, .csv</span>
+            <span className="drop-title">{busy ? 'Reading your Excel…' : 'Drop your Excel file here'}</span>
+            <span className="drop-sub">or <u>click to choose a file</u> · .xlsx, .xls, .csv</span>
           </motion.label>
           {error && <p className="error">{error}</p>}
-          <button className="link-btn" onClick={sample}><Icon n="sparkle" /> Sample data thi try karo</button>
+          <button className="link-btn" onClick={sample}><Icon n="sparkle" /> Try it with sample data</button>
         </div>
         <Hero />
       </div>
@@ -142,10 +142,10 @@ export default function StepExcel({ data, onData, nameCol, setNameCol, settings,
         </div>
         <div className="head-actions">
           <label className="btn ghost">
-            <Icon n="file" /> Biji Excel
+            <Icon n="file" /> Another Excel
             <input type="file" accept=".xlsx,.xlsm,.xls,.csv" hidden onChange={(e) => open(e.target.files?.[0])} />
           </label>
-          <button className="btn primary" onClick={onNext}>Aagal: Photos <Icon n="right" /></button>
+          <button className="btn primary" onClick={onNext}>Next: Photos <Icon n="right" /></button>
         </div>
       </div>
       {error && <p className="error">{error}</p>}
@@ -158,7 +158,7 @@ export default function StepExcel({ data, onData, nameCol, setNameCol, settings,
           <b>{stats.cols}</b><span>columns</span>
         </motion.div>
         <motion.div className="stat wide" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          <label>Player naam no column
+          <label>Player name column
             <select value={nameCol} onChange={(e) => setNameCol(e.target.value)}>
               {data.headers.map((h) => <option key={h} value={h}>{h}</option>)}
             </select>
@@ -175,7 +175,7 @@ export default function StepExcel({ data, onData, nameCol, setNameCol, settings,
 
       <div className="grid-2">
         <div className="card">
-          <h3>Excel ni vigat</h3>
+          <h3>Excel data</h3>
           <div className="table-wrap">
             <table>
               <thead><tr><th>#</th>{data.headers.map((h) => <th key={h} className={h === nameCol ? 'hl' : ''}>{h}</th>)}</tr></thead>
@@ -188,13 +188,13 @@ export default function StepExcel({ data, onData, nameCol, setNameCol, settings,
               </tbody>
             </table>
           </div>
-          {data.records.length > 50 && <p className="muted small">Pehla 50 batavya chhe · kul {data.records.length}</p>}
+          {data.records.length > 50 && <p className="muted small">Showing the first 50 of {data.records.length}</p>}
         </div>
 
         <div className="card">
           <h3>Tournament</h3>
-          <p className="muted small">Slide upar {'{@tournament}'} vagere ni jagya e aa aavse.</p>
-          {[['tournament', 'Tournament naam'], ['season', 'Season / tarikh'], ['organizer', 'Organizer'], ['price', 'Base price (₹)']].map(([k, l]) => (
+          <p className="muted small">These fill {'{@tournament}'}, {'{@season}'} and the other tournament fields on your slides.</p>
+          {[['tournament', 'Tournament name'], ['season', 'Season / date'], ['organizer', 'Organizer'], ['price', 'Base price (₹)']].map(([k, l]) => (
             <label key={k} className="field">
               <span className="field-label">{l}</span>
               <input value={settings[k] || ''} inputMode={k === 'price' ? 'numeric' : undefined}
@@ -206,13 +206,13 @@ export default function StepExcel({ data, onData, nameCol, setNameCol, settings,
             <div className="logo-row">
               <span className="logo-box">{settings.logo ? <img src={settings.logo} alt="Logo" /> : <Icon n="badge" size={22} />}</span>
               <label className="btn ghost small">
-                <Icon n="upload" /> {settings.logo ? 'Badlo' : 'Upload'}
+                <Icon n="upload" /> {settings.logo ? 'Change' : 'Upload'}
                 <input type="file" accept="image/*" hidden onChange={async (e) => {
                   const f = e.target.files?.[0];
                   if (f) setSettings({ ...settings, logo: await shrinkImage(f, 360, 'image/png') });
                 }} />
               </label>
-              {settings.logo && <button className="btn ghost small" onClick={() => setSettings({ ...settings, logo: '' })}>Kadho</button>}
+              {settings.logo && <button className="btn ghost small" onClick={() => setSettings({ ...settings, logo: '' })}>Remove</button>}
             </div>
           </div>
         </div>

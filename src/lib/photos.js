@@ -1,4 +1,4 @@
-// Photos: zip / folder / ek-ek photo upload, player sathe jate match.
+// Photos: ZIP, folder or single uploads, matched to players automatically.
 import JSZip from 'jszip';
 
 const IMG = /\.(jpe?g|png|webp|gif|bmp|heic|jfif)$/i;
@@ -15,7 +15,7 @@ function entry(name, blob) {
   return { name: base, stem, key: norm(stem), blob, url: URL.createObjectURL(blob) };
 }
 
-// Files (images athva zip) -> photo entries
+// Files (images or ZIPs) -> photo entries
 export async function readPhotoFiles(fileList, onProgress) {
   const out = [];
   const files = [...fileList];
@@ -42,12 +42,13 @@ function mime(n) {
   return { png: 'image/png', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp' }[e] || 'image/jpeg';
 }
 
-// Ek player mate photo shodho
-export function matchPhoto(row, index, nameCol, photoCol, library, manual) {
+// Find the photo for one player
+export function matchPhoto(row, index, nameCol, photoCol, library, manual, drive = {}) {
   if (manual[index]) return manual[index];
-  if (!library.length) return null;
   const value = photoCol ? String(row[photoCol] || '') : '';
   const id = driveId(value);
+  if (id && drive[id]?.url) return { name: 'Google Drive', url: drive[id].url, blob: drive[id].blob, drive: true };
+  if (!library.length) return null;
   const name = nameCol ? String(row[nameCol] || '') : '';
   const keys = [norm(name), id && norm(id), value && !id && norm(value.replace(/\.[^.]+$/, ''))].filter(Boolean);
   let hit = library.find((p) => keys.includes(p.key));
@@ -57,12 +58,12 @@ export function matchPhoto(row, index, nameCol, photoCol, library, manual) {
   const nk = norm(name);
   if (nk.length >= 5) hit = library.find((p) => p.key.includes(nk));
   if (hit) return hit;
-  // Google Forms zip naam: "IMG_123 - Player Name.jpg"
+  // Google Forms ZIP names look like "IMG_123 - Player Name.jpg"
   if (nk.length >= 4) hit = library.find((p) => p.key.split(/-|–/).some((part) => part && nk.includes(part) && part.length >= 4));
   return hit || null;
 }
 
-// Photo ne box na maap pramane crop (upar no bhag vadhare) -> JPEG data URL
+// Crop a photo to the frame's shape (keeping more of the top) -> JPEG data URL
 const cropCache = new Map();
 export async function cropPhoto(url, w, h, maxW = 900) {
   const key = `${url}|${w}|${h}|${maxW}`;
@@ -83,7 +84,7 @@ export async function cropPhoto(url, w, h, maxW = 900) {
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
       resolve(c.toDataURL('image/jpeg', 0.88));
     };
-    img.onerror = () => reject(new Error('Photo kholi na shakayo'));
+    img.onerror = () => reject(new Error('Could not open the photo'));
     img.src = url;
   });
   cropCache.set(key, p);
@@ -91,7 +92,7 @@ export async function cropPhoto(url, w, h, maxW = 900) {
   return p;
 }
 
-// Logo / image upload -> nani data URL (design ma save thai shake)
+// Logo / image upload -> small data URL that fits in a saved design
 export function shrinkImage(file, max = 600, type = 'image/png') {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -104,7 +105,7 @@ export function shrinkImage(file, max = 600, type = 'image/png') {
       URL.revokeObjectURL(url);
       resolve(c.toDataURL(type, 0.85));
     };
-    img.onerror = () => reject(new Error('Image kholi na shakayi'));
+    img.onerror = () => reject(new Error('Could not open the image'));
     img.src = url;
   });
 }

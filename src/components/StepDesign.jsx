@@ -14,14 +14,14 @@ export default function StepDesign({ tpl, hist, designs, designId, openDesign, c
       <div className="screen-head">
         <div>
           <p className="eyebrow">Step 3</p>
-          <h2>Slide nu design</h2>
+          <h2>Slide design</h2>
         </div>
         <div className="head-actions">
           <span className={`save-state ${saveState}`}>
-            {saveState === 'saving' ? 'Save thay chhe…' : saveState === 'error' ? 'Save na thayu' : 'Save thai gayu'}
+            {saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Could not save' : 'Saved'}
           </span>
-          <button className="btn ghost" onClick={onBack}><Icon n="left" /> Paachhal</button>
-          <button className="btn primary" onClick={onNext}>Aagal: PPT <Icon n="right" /></button>
+          <button className="btn ghost" onClick={onBack}><Icon n="left" /> Back</button>
+          <button className="btn primary" onClick={onNext}>Next: PPT <Icon n="right" /></button>
         </div>
       </div>
 
@@ -34,14 +34,14 @@ export default function StepDesign({ tpl, hist, designs, designId, openDesign, c
           ))}
         </div>
         <div className="design-actions">
-          <input className="rename" value={tpl.name || ''} placeholder="Design nu naam" aria-label="Design nu naam"
+          <input className="rename" value={tpl.name || ''} placeholder="Design name" aria-label="Design name"
             onChange={(e) => hist.set({ ...tpl, name: e.target.value }, false)} onBlur={() => hist.set(tpl, true)} />
-          <button className="btn ghost small" onClick={createAuto}><Icon n="sparkle" /> Navu auto design</button>
+          <button className="btn ghost small" onClick={createAuto}><Icon n="sparkle" /> New auto design</button>
           <button className="btn ghost small" onClick={duplicateDesign}><Icon n="copy" /> Copy</button>
           {confirm ? (
-            <span className="confirm">Kadhi nakhu?
-              <button className="btn danger small" onClick={() => { removeDesign(designId); setConfirm(false); }}>Ha</button>
-              <button className="btn ghost small" onClick={() => setConfirm(false)}>Na</button>
+            <span className="confirm">Delete this design?
+              <button className="btn danger small" onClick={() => { removeDesign(designId); setConfirm(false); }}>Yes</button>
+              <button className="btn ghost small" onClick={() => setConfirm(false)}>No</button>
             </span>
           ) : (
             <button className="btn ghost small" onClick={() => setConfirm(true)}><Icon n="trash" /> Delete</button>
@@ -49,7 +49,7 @@ export default function StepDesign({ tpl, hist, designs, designId, openDesign, c
         </div>
       </div>
       {missing.length > 0 && (
-        <p className="warn">Aa design na column aa Excel ma nathi: <b>{missing.join(', ')}</b> — e lakhan khali aavse. Vastu par click kari column badlo.</p>
+        <p className="warn">This design uses columns that are not in this Excel: <b>{missing.join(', ')}</b>. Those fields will be blank; click them to pick another column.</p>
       )}
 
       <Editor tpl={tpl} set={hist.set} undo={hist.undo} redo={hist.redo} canUndo={hist.canUndo} canRedo={hist.canRedo}

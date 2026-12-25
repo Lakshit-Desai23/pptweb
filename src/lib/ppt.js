@@ -1,4 +1,4 @@
-// Design -> PowerPoint (preview jevu j)
+// Design -> PowerPoint (matches the preview)
 import PptxGenJS from 'pptxgenjs';
 import { fitSize, imageSrc, textValue, visible } from './template.js';
 import { cropPhoto } from './photos.js';

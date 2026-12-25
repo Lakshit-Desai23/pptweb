@@ -20,7 +20,7 @@ export const THEMES = {
 let uid = 0;
 export const newId = () => `e${Date.now().toString(36)}${(uid++).toString(36)}`;
 
-const TEXT = { type: 'text', x: 40, y: 40, w: 240, h: 30, text: 'Navu lakhan', size: 14, color: WHITE, bold: false,
+const TEXT = { type: 'text', x: 40, y: 40, w: 240, h: 30, text: 'New text', size: 14, color: WHITE, bold: false,
   align: 'left', valign: 'top', upper: false, fit: true, hide_empty: true };
 const DEFAULTS = {
   text: TEXT,
@@ -135,7 +135,7 @@ export function autoTemplate(pick, theme = 'Dark Blue and Gold') {
   return { name: 'Auto design', background: navy, elements: el };
 }
 
-// Theme badlo: juna palette na rang navi palette na same jagya na rang thi badlo
+// Change theme: swap each colour of the old palette for the same slot in the new one
 export function applyTheme(tpl, theme) {
   const target = THEMES[theme];
   if (!target) return tpl;

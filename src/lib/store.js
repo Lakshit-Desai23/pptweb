@@ -1,4 +1,4 @@
-// Designs ane settings save: claude.ai db (badha device par) athva browser (localStorage).
+// Saving designs and settings: claude.ai database (all devices) or this browser (localStorage).
 const LS = 'auction-ppt-studio:v1';
 let dbPromise = null;
 
@@ -15,7 +15,7 @@ function lsRead() {
   try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; }
 }
 function lsWrite(data) {
-  try { localStorage.setItem(LS, JSON.stringify(data)); } catch { /* browser storage bandh */ }
+  try { localStorage.setItem(LS, JSON.stringify(data)); } catch { /* browser storage is off */ }
 }
 
 export async function loadAll() {
@@ -64,7 +64,7 @@ export async function saveSettings(settings) {
   if (db) return serial('settings', () => db.doc('settings/main').set(JSON.parse(JSON.stringify(settings))));
 }
 
-// File download: claude.ai par downloads capability, bije sadu browser download
+// File download: the claude.ai downloads capability, or a normal browser download elsewhere
 export async function downloadFile(filename, blob) {
   const dl = await getDownloads();
   if (dl) {

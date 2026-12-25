@@ -1,4 +1,4 @@
-// Excel vanchvanu: koi pan column naam, header row jate shodhe.
+// Reading Excel: any column names; finds the header row by itself.
 import * as XLSX from 'xlsx';
 
 export async function readWorkbook(file) {
@@ -59,7 +59,7 @@ export function loadTable(wb, sheetName) {
   return { headers, records };
 }
 
-// Column olkhva mate shabdo (English + Gujarati + Hindi)
+// Words for recognising columns (English + Gujarati + Hindi)
 const GUESS = {
   name: [['player name', 'full name', 'ખેલાડીનું નામ', 'ખેલાડી નું નામ', 'खिलाड़ी का नाम', 'name', 'નામ', 'नाम'],
     ['school', 'શાળા', 'team', 'ટીમ', 'shirt', 'ટિશર્ટ', 'ટીશર્ટ', 'jersey', 'village', 'father', 'પિતા', 'file']],
